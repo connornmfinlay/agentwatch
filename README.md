@@ -29,7 +29,7 @@ Linux and Python 3.12 or newer. No other dependencies.
     bin/agentwatch rules        # every rule and its action
     bin/agentwatch export       # send findings to your monitoring systems
     bin/agentwatch check        # check plugin for Nagios, Icinga, Checkmk
-    bin/agentwatch uninstall
+    bin/agentwatch uninstall    # remove the hooks (--all also deletes the log, policy, menu entry and backups)
 
 ![Findings](docs/images/findings.png)
 
@@ -38,6 +38,14 @@ Linux and Python 3.12 or newer. No other dependencies.
 Prometheus, Grafana, OpenTelemetry, Loki, Elasticsearch, Splunk, Datadog, Wazuh, Zabbix, Nagios, Icinga, Checkmk,
 InfluxDB, StatsD, Slack, PagerDuty, and any SIEM that reads syslog, CEF or JSON. Setup, and which were tested against
 the real thing: [docs/integrations.md](docs/integrations.md).
+
+## Remove it
+
+    bin/agentwatch uninstall --all
+
+Then delete this folder. Your other hooks and settings are left as they were. To stop it for a while without removing it, set
+`mode = "observe"` in the policy, or run `uninstall` and `install` again later. If the folder is deleted first, the hooks left
+behind do nothing.
 
 ## Actions
 

@@ -1,13 +1,15 @@
 """Add or remove agentwatch in the agents' own hook settings, leaving other hooks alone."""
+import glob
 import json
 import os
 import shutil
 import tempfile
 import time
 
-from .rules import CONFIG, HOME, ROOT
+from .rules import CONFIG, HOME, ROOT, STATE
 
 BIN = os.path.join(ROOT, "bin/agentwatch")
+MENU = f"{HOME}/.local/share/applications/agentwatch.desktop"
 FILES = {"claude": f"{HOME}/.claude/settings.json", "codex": f"{HOME}/.codex/hooks.json"}
 EVENTS = {
     "claude": ["PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionDenied", "SessionStart", "SessionEnd",
@@ -68,9 +70,10 @@ def _save(path, data):
 
 
 def hooks_for(agent):
+    """The hook does nothing if agentwatch has been deleted, so a leftover hook cannot get in an agent's way."""
     out = {}
     for ev in EVENTS[agent]:
-        h = {"type": "command", "command": f"'{BIN}' hook {agent}", "timeout": 10}
+        h = {"type": "command", "command": f"[ ! -x '{BIN}' ] || '{BIN}' hook {agent}", "timeout": 10}
         if ev not in SYNC:
             h["async"] = True
         out[ev] = [{"hooks": [h]}]
@@ -110,3 +113,19 @@ def starter_policy():
         with open(path, "w") as f:
             f.write(STARTER)
     return path
+
+
+def leftovers():
+    """Everything agentwatch has put on this machine apart from its hooks and its own folder."""
+    backups = [b for f in FILES.values() for b in glob.glob(glob.escape(os.path.realpath(f)) + ".agentwatch-*.bak")]
+    return [p for p in [STATE, CONFIG, MENU, *backups] if os.path.lexists(p)]
+
+
+def purge():
+    gone = leftovers()
+    for p in gone:
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p)
+        else:
+            os.remove(p)
+    return gone

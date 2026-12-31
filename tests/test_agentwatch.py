@@ -202,6 +202,38 @@ class Install(unittest.TestCase):
                 install.FILES = old
 
 
+class Removal(unittest.TestCase):
+    def test_nothing_is_left_behind(self):
+        with tempfile.TemporaryDirectory() as d:
+            for f in ("claude/settings.json", "codex/hooks.json"):
+                os.makedirs(os.path.dirname(f"{d}/{f}"))
+                store_json(f"{d}/{f}", {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "other"}]}]}})
+            os.makedirs(f"{d}/state")
+            before = {f"{d}/claude/settings.json", f"{d}/codex/hooks.json"}
+            store_json(f"{d}/claude/settings.json.bak", {})     # someone else's backup
+            before.add(f"{d}/claude/settings.json.bak")
+            old = install.FILES, install.STATE, install.CONFIG, install.MENU
+            install.FILES = {"claude": f"{d}/claude/settings.json", "codex": f"{d}/codex/hooks.json"}
+            install.STATE, install.CONFIG, install.MENU = f"{d}/state", f"{d}/config", f"{d}/agentwatch.desktop"
+            try:
+                for agent in install.FILES:
+                    install.add(agent)
+                install.starter_policy()
+                store_json(install.MENU, {})
+                for agent in install.FILES:
+                    install.remove(agent)
+                install.purge()
+                self.assertEqual({os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs}, before)
+                self.assertEqual(install.leftovers(), [])
+            finally:
+                install.FILES, install.STATE, install.CONFIG, install.MENU = old
+
+    def test_leftover_hook_does_nothing(self):
+        cmd = install.hooks_for("claude")["PreToolUse"][0]["hooks"][0]["command"].replace(install.BIN, "/nonexistent/agentwatch")
+        r = subprocess.run(["sh", "-c", cmd], input="{}", capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+
+
 class Process(unittest.TestCase):
     def run_hook(self, text, **env):
         return subprocess.run([f"{ROOT}/bin/agentwatch", "hook", "claude"], input=text, capture_output=True, text=True,

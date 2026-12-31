@@ -141,6 +141,12 @@ def uninstall(a):
         if i.installed(agent):
             i.remove(agent)
             print(f"{agent}: hooks removed")
+    if a.all:
+        for path in i.purge():
+            print(f"deleted {path}")
+        print(f"All that is left is this folder, which you can delete: {i.ROOT}")
+    elif left := i.leftovers():
+        print("Kept: " + ", ".join(left) + "\nTo delete these too: agentwatch uninstall --all")
 
 
 def doctor(a):
@@ -245,6 +251,8 @@ def main():
     cmd("rules", list_rules, "list rules and their actions")
     cmd("doctor", doctor, "check hooks work and nothing goes unseen")
     for n, f in (("install", install), ("uninstall", uninstall)):
-        cmd(n, f, f"{n} the hooks").add_argument("agents", nargs="*", choices=["claude", "codex", []])
+        c = cmd(n, f, f"{n} the hooks")
+        c.add_argument("agents", nargs="*", choices=["claude", "codex", []])
+    c.add_argument("--all", action="store_true", help="also delete the log, policy, menu entry and settings backups")
     a = p.parse_args()
     return a.fn(a) or 0
