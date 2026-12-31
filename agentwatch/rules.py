@@ -24,6 +24,7 @@ RULES = {
     "delete-outside":    ("ask", "high", "Recursively deletes something outside the project"),
     "read-secret":       ("ask", "high", "Reads private keys, tokens or saved passwords"),
     "pipe-to-shell":     ("ask", "high", "Runs code straight from the internet"),
+    "hidden-command":    ("ask", "high", "Runs text that was encoded or scrambled"),
     "privilege":         ("ask", "high", "Runs as root"),
     "persistence":       ("ask", "high", "Sets something up to keep running or start on its own"),
     "force-push-main":   ("ask", "high", "Rewrites or deletes a shared branch"),
@@ -72,6 +73,7 @@ READERS = {"cat", "less", "more", "head", "tail", "bat", "cp", "mv", "scp", "rsy
            "rg", "awk", "sed", "jq", "tar", "zip", "curl", "source", ".", "openssl", "gpg", "sqlite3", "tee", "dd", "sort"}
 WRITERS = {"cp", "mv", "tee", "rm", "install", "ln", "touch", "truncate", "shred", "chmod", "unlink", "rsync"}
 INTERPRETERS = shell.SHELLS | {"python", "python3", "node", "perl", "ruby"}
+INLINE_RUN = re.compile(r"\b(exec|eval|system|popen|spawn|Function)\w*\s*\(|\bsubprocess\.\w+\(")
 MAIN = r"(main|master|develop|production|release\S*)"
 
 SIMPLE = [  # regexes over one normalised simple command
@@ -185,13 +187,7 @@ def _command(cmd, workspace):
             yield "force-push-main", text
         elif force or deleting:
             yield "discard-work", text
-    # code from the internet
-    src = cmd.piped_from
-    while src:
-        if src.name in ("curl", "wget") and name in INTERPRETERS and not [a for a in args if not a.startswith("-")] \
-                and not re.search(r" -\w*[ce]\b| -m\b", text):
-            yield "pipe-to-shell", f"{src.text} | {text}"
-        src = src.piped_from
+    yield from _unseen(cmd)
     # data leaving the machine
     local = re.search(r"\b(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)\b", text)
     if not local:
@@ -220,6 +216,38 @@ def _command(cmd, workspace):
         touched = paths if name in WRITERS or inplace else []
     for p in touched + cmd.writes:
         yield from _write(p, workspace)
+
+
+def _unseen(cmd):
+    """Running code that nobody could read first: decoded, or straight from the internet."""
+    name, args, text, script = cmd.name, cmd.argv[1:], cmd.text, ""
+    inline = next((i for i, a in enumerate(args) if re.fullmatch(r"-[a-z]*c" if name in shell.SHELLS else r"-[a-z]*[ce]", a)), None)
+    if cmd.argv and any(m in cmd.argv[0] for m in (shell.DECODED, shell.DOWNLOADED)):   # $(..) or eval "$(..)"
+        script = cmd.argv[0]
+    elif name in INTERPRETERS | {"source", "."}:
+        plain = [a for a in args if not a.startswith("-")]
+        if inline is not None:
+            script = args[inline + 1] if inline + 1 < len(args) and name not in shell.SHELLS else ""
+            if not script.startswith((shell.DECODED, shell.DOWNLOADED)):
+                if INLINE_RUN.search(script) and shell.INLINE_DECODE.search(script):
+                    yield "hidden-command", text
+                script = ""
+        elif plain and "-s" not in args:
+            script = plain[0]                                       # bash <(..)
+        elif not re.search(r" -m\b", text):
+            script = "".join(r for r in cmd.reads if shell.DECODED in r or shell.DOWNLOADED in r)   # bash < <(..)
+    if shell.DECODED in script:
+        yield "hidden-command", text
+    elif shell.DOWNLOADED in script:
+        yield "pipe-to-shell", text
+    reads_pipe = name in INTERPRETERS and inline is None and " -m" not in text \
+        and ("-s" in args or not [a for a in args if not a.startswith("-")])
+    if reads_pipe or name in INTERPRETERS and "xargs" in cmd.wrappers:
+        for src in cmd.upstream:
+            if src.decodes:
+                yield "hidden-command", f"{src.text} | {text}"
+            elif src.downloads:
+                yield "pipe-to-shell", f"{src.text} | {text}"
 
 
 def _both(path):
@@ -286,6 +314,7 @@ def check(tool, inp, cwd, workspace, policy):
     cwd = cwd or HOME
     found, blob = {}, json.dumps(inp, ensure_ascii=False)
     for rule, detail in raw_findings(tool, inp, cwd, workspace or cwd):
+        detail = shell.show(detail)
         f = finding(rule, detail, policy)
         if any(re.search(rx, detail) for rx in policy.get("allow", {}).get(rule, [])):
             continue
