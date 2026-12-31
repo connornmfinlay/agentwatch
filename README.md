@@ -52,7 +52,8 @@ Set `mode = "observe"` to record without blocking. A pause always blocks.
 ## Limits
 
 - This is a guardrail, not a sandbox. It reads commands; it cannot see inside a script or program the agent
-  writes and then runs (`python x.py`). Agents run as your user, so a determined one could get round it.
+  writes and then runs (`python x.py`). Commands hidden with base64 and similar need your
+  approval, but someone set on it can find other ways to hide one. Agents run as your user, so a determined one could get round it.
   For hard limits use a container, a separate user, or the agent's own sandbox.
 - If the hook itself fails, the call goes ahead, so that a bug cannot lock every agent. `doctor` reports it.
 - Commands run inside SSH sessions and cloud agents are not seen beyond the command that starts them.
