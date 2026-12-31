@@ -9,7 +9,7 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import export, rules, store
+from . import export, install, rules, store
 
 PAGE = os.path.join(os.path.dirname(__file__), "gui/index.html")
 seen = time.time()      # last request, so a closed window can end the server
@@ -156,7 +156,7 @@ def serve(port, window=False):
 
 
 def add_to_menu():
-    path = os.path.join(rules.HOME, ".local/share/applications/agentwatch.desktop")
+    path = install.MENU
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         f.write(f"[Desktop Entry]\nType=Application\nName=agentwatch\nComment=Watch and guard coding agents\n"
