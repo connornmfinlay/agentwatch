@@ -121,7 +121,7 @@ const ago=t=>{const s=Math.max(0,S.now-t);return s<60?'just now':s<3600?`${Math.
 const DID={deny:'blocked',ask:'needed approval','would-deny':'would be blocked','would-ask':'would need approval',alert:'alert',log:'noted','deny (cleared)':'blocked'};
 const ACT={off:'Off',log:'Log',alert:'Alert',ask:'Ask you',deny:'Block'};
 const VIEWS={overview:'Overview',agents:'Agents',findings:'Findings',rules:'Rules',integrations:'Integrations',how:'How it works'};
-let S,view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'overview',sel='',sev='',find='',last='',tried=null,tryText='',scene=0,timer=[];
+let S,view=Object.keys(VIEWS).find(k=>'#'+k===location.hash)||'overview',sel='',sev='',find='',last='',tried=null,tryText='',scene=0,timer=[];
 
 async function api(path,body){
   if(DEMO)return DEMO.api(path,body);
@@ -204,11 +204,12 @@ how(){timer.forEach(clearTimeout);timer=[];
 };
 const live=s=>!s.ended&&S.now-s.last<900;
 function draw(){
+  const show=Object.hasOwn(views,view)?views[view]:null;if(typeof show!=='function')return;
   const f=document.activeElement,keep=f&&f.id,pos=f&&f.selectionStart,y=main.scrollTop,ys=[...main.querySelectorAll('.scroll')].map(e=>e.scrollTop);$('#tip').hidden=true;
   $('#tabs').replaceChildren(...Object.entries(VIEWS).map(([k,v])=>el('button',{id:'tab-'+k,'aria-current':view===k?'page':null,onclick:()=>{if(sel&&k!=='agents'){sel='';view=k;history.replaceState(null,'','#'+k);load(true)}else go(k)}},v,k==='agents'?el('span',{class:'n'},S.sessions.filter(live).length||''):null)));
   $('#stop').disabled=S.all_paused;$('#stop').textContent=S.all_paused?'All agents paused':'Pause every agent';
   main.replaceChildren(...[S.all_paused&&el('div',{class:'banner',role:'status'},'Every agent is paused. To let them continue, run in a terminal: ',el('code',{},'agentwatch resume all')),
-    S.demo&&view!=='how'&&el('p',{class:'dim small',style:'margin-bottom:10px'},'Demo: made-up sessions, checked by the real rules.'),...views[view]()].flat().filter(Boolean));
+    S.demo&&view!=='how'&&el('p',{class:'dim small',style:'margin-bottom:10px'},'Demo: made-up sessions, checked by the real rules.'),...show()].flat().filter(Boolean));
   main.scrollTop=y;[...main.querySelectorAll('.scroll')].forEach((e,i)=>e.scrollTop=ys[i]||0);
   if(keep){const n=document.getElementById(keep);if(n){n.focus({preventScroll:true});if(pos!=null&&n.setSelectionRange)try{n.setSelectionRange(pos,pos)}catch{}}}}
 $('#stop').onclick=()=>pause('*');

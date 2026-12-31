@@ -124,7 +124,9 @@ def token(cfg):
 
 
 def tls(cfg):
-    return ssl.create_default_context(cafile=os.path.expanduser(cfg["ca_file"]) if cfg.get("ca_file") else None)
+    ctx = ssl.create_default_context(cafile=os.path.expanduser(cfg["ca_file"]) if cfg.get("ca_file") else None)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    return ctx
 
 
 def post(cfg, url, body, headers=None, ctype="application/json"):
