@@ -62,6 +62,10 @@ Set `mode = "observe"` to record without blocking. A pause always blocks.
 The log is `~/.local/state/agentwatch/events.db`, readable only by you. Common secret formats are removed
 before storing, but treat it as private.
 
+## Licence
+
+[MIT](LICENSE). Free to use, change and share.
+
 ## Development
 
 Tests: `python3 -m unittest discover -s tests`
