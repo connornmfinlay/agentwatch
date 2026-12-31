@@ -1,5 +1,7 @@
 # agentwatch
 
+[![CI](https://github.com/connornmfinlay/agentwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/connornmfinlay/agentwatch/actions/workflows/ci.yml) [![Security scan](https://github.com/connornmfinlay/agentwatch/actions/workflows/codeql.yml/badge.svg)](https://github.com/connornmfinlay/agentwatch/actions/workflows/codeql.yml)
+
 Watches Claude Code and Codex on this machine. Every tool call is logged and checked before it runs.
 Dangerous calls are blocked, risky ones need your approval, and odd patterns raise a desktop alert.
 Linux and Python 3.12 or newer. No other dependencies.
@@ -71,3 +73,9 @@ before storing, but treat it as private.
 Tests: `python3 -m unittest discover -s tests`
 
 After changing the app, run `tools/build_docs.py` to update the demo and diagram.
+
+## Related projects
+
+- [zap-testing-env](https://github.com/connornmfinlay/zap-testing-env): one-command web security lab
+- [htb-alt](https://github.com/connornmfinlay/htb-alt): self-hosted pentest range
+- [Portfolio](https://connornmfinlay.github.io/) and [CV](https://connornmfinlay.github.io/cv/)
