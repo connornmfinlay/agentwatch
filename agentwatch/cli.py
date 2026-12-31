@@ -176,13 +176,35 @@ def doctor(a):
     return 1 if bad else 0
 
 
-def dashboard(a):
+def gui(a):
     from . import server
-    print(f"http://127.0.0.1:{a.port}  (Ctrl-C to stop)", flush=True)
+    if a.add_to_menu:
+        print(f"Added to your app menu: {server.add_to_menu()}")
+        return
     try:
-        server.serve(a.port)
+        server.serve(a.port, window=a.cmd == "gui")
     except KeyboardInterrupt:
         pass
+
+
+def export(a):
+    from . import export as x
+    return x.run(a.once, a.only, a.test)
+
+
+def check(a):
+    from . import export as x
+    return x.check_output(a.format, a.minutes)
+
+
+def integrations(a):
+    from . import export as x, store
+    db = store.connect()
+    for i in x.status(db, store.load_policy()):
+        print(f"{i['id']:11} {i['products']}\n{'':11} {i['how']}")
+        for d in i["destinations"]:
+            state = f"FAILING: {d['error']}" if d["error"] else f"last sent {when(d['ok'])}" if d["ok"] else "set up, not run yet"
+            print(f"{'':11} -> {d['name']}: {state}")
 
 
 def main():
@@ -199,13 +221,24 @@ def main():
     cmd("status", status, "sessions and whether they are paused").add_argument("--days", type=float, default=1)
     cmd("findings", findings, "recent suspicious behaviour").add_argument("-n", type=int, default=30)
     cmd("tail", tail, "follow tool calls live")
-    cmd("dashboard", dashboard, "web view on this machine").add_argument("--port", type=int, default=8737)
+    for n, h in (("gui", "open the app"), ("dashboard", "serve the app without opening a window")):
+        c = cmd(n, gui, h)
+        c.add_argument("--port", type=int, default=8737)
+        c.add_argument("--add-to-menu", action="store_true", help="add agentwatch to your desktop's app menu")
     cmd("pause", pause, "block every call from a session, or 'all'").add_argument("session")
     cmd("resume", resume, "lift a pause").add_argument("session")
     c = cmd("scan", scan, "run the rules over past sessions")
     c.add_argument("--days", type=float, default=30)
     c.add_argument("--examples", type=int, default=3)
     c.add_argument("--policy", help="try another policy file")
+    c = cmd("export", export, "send findings and metrics to monitoring systems")
+    c.add_argument("--once", action="store_true", help="send what is new, then stop")
+    c.add_argument("--test", action="store_true", help="send a test message, then stop")
+    c.add_argument("--only", metavar="NAME", help="just this destination")
+    c = cmd("check", check, "check plugin for Nagios, Icinga, Checkmk and Sensu")
+    c.add_argument("--format", choices=["nagios", "checkmk", "json"], default="nagios")
+    c.add_argument("--minutes", type=int, default=60)
+    cmd("integrations", integrations, "monitoring systems you can connect, and their state")
     c = cmd("try", try_, "see what the rules make of a command, without running it")
     c.add_argument("command")
     c.add_argument("--cwd", default=".")

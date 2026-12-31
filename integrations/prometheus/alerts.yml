@@ -1,0 +1,31 @@
+groups:
+  - name: agentwatch
+    rules:
+      - alert: AgentCriticalBehaviour
+        expr: sum by (instance, rule) (increase(agentwatch_findings_total{severity="critical"}[5m])) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "Coding agent on {{ $labels.instance }} triggered {{ $labels.rule }}"
+      - alert: AgentCallsBlocked
+        expr: sum by (instance, agent) (increase(agentwatch_blocked_calls_total[10m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "agentwatch blocked {{ $labels.agent }} on {{ $labels.instance }}"
+      - alert: AgentPaused
+        expr: agentwatch_paused_sessions > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "An agent on {{ $labels.instance }} is paused and waiting for a person"
+      - alert: AgentHooksMissing
+        expr: agentwatch_hooks_installed == 0 and on (instance, agent) agentwatch_tool_calls_total > 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.agent }} on {{ $labels.instance }} is no longer being watched"
+      - alert: AgentwatchDown
+        expr: up{job="agentwatch"} == 0
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "agentwatch exporter on {{ $labels.instance }} is not responding"

@@ -1,0 +1,66 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: d9e81730bac6403981886fab2d9fd57d
+      name: Templates/Applications
+  templates:
+    - uuid: 7e49e591a15641978e3e631723c17168
+      template: 'Agentwatch by Zabbix trapper'
+      name: 'Agentwatch by Zabbix trapper'
+      description: Receives data from agentwatch export
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: 0e85a2890b8c457c87c946f0ebd900cc
+          name: 'Tool calls, total'
+          type: TRAP
+          key: agentwatch.calls
+          value_type: UNSIGNED
+        - uuid: d55a0da98bf94b79807714cef40cc619
+          name: 'Blocked calls, total'
+          type: TRAP
+          key: agentwatch.blocked
+          value_type: UNSIGNED
+        - uuid: a7d377bd555144e58c839e85777c7b90
+          name: 'Findings, total'
+          type: TRAP
+          key: agentwatch.findings
+          value_type: UNSIGNED
+        - uuid: 78f6afe6ac564e1b8441167440208fa8
+          name: 'Serious findings, total'
+          type: TRAP
+          key: agentwatch.serious
+          value_type: UNSIGNED
+          triggers:
+            - uuid: 10bc1182eb5847ef8f38aaa10423f22b
+              expression: 'change(/Agentwatch by Zabbix trapper/agentwatch.serious)>0'
+              recovery_mode: NONE
+              name: 'Agent did something serious'
+              priority: HIGH
+              manual_close: 'YES'
+        - uuid: 1c981a6c0b4d449d84e5acfb18bab815
+          name: 'Active agents'
+          type: TRAP
+          key: agentwatch.active
+          value_type: UNSIGNED
+          triggers:
+            - uuid: 936a5814e73d46a082205a14a45a2488
+              expression: 'nodata(/Agentwatch by Zabbix trapper/agentwatch.active,10m)=1'
+              name: 'No data from agentwatch for 10 minutes'
+              priority: WARNING
+        - uuid: a592bf4f5da74b778c21086673a3df31
+          name: 'Paused agents'
+          type: TRAP
+          key: agentwatch.paused
+          value_type: UNSIGNED
+          triggers:
+            - uuid: ac0763c95c29491c871ed1396f83d64b
+              expression: 'last(/Agentwatch by Zabbix trapper/agentwatch.paused)>0'
+              name: 'An agent is paused'
+              priority: WARNING
+        - uuid: 108e911b7ff5480186117daa88d2850f
+          name: 'Finding details'
+          type: TRAP
+          key: agentwatch.finding
+          value_type: TEXT
+          trends: '0'

@@ -1,0 +1,5 @@
+<!-- On the machine running agentwatch: add to /var/ossec/etc/ossec.conf inside <ossec_config> -->
+<localfile>
+  <log_format>json</log_format>
+  <location>/var/log/agentwatch/findings.json</location>
+</localfile>

@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: "${{ matrix.python }}"}
       - run: python -W error::SyntaxWarning -m unittest discover -s tests
+      - name: Demo and diagram are up to date
+        run: python tools/build_docs.py --check
 
   lint:
     name: Lint
@@ -33,5 +35,21 @@ jobs:
         with: {persist-credentials: false}
       - name: Python
         run: docker run --rm -v "$PWD:/w:ro" -w /w ghcr.io/astral-sh/ruff:0.17.8 check --no-cache .
+      - name: Shell scripts
+        run: shellcheck tests/integration/run.sh integrations/checkmk/agentwatch
       - name: Workflows
         run: docker run --rm -v "$PWD:/w:ro" -w /w rhysd/actionlint:latest -color
+      - name: JSON, YAML and XML files parse
+        run: |
+          python3 -m json.tool integrations/grafana/dashboard.json > /dev/null
+          python3 -c "import glob, yaml; [list(yaml.safe_load_all(open(f))) for f in glob.glob('integrations/**/*.y*ml', recursive=True)]"
+          for f in integrations/wazuh/*.xml docs/*.svg; do python3 -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1])" "$f"; done
+
+  integration:
+    name: Real monitoring servers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: tests/integration/run.sh

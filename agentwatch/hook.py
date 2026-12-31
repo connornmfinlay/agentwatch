@@ -82,6 +82,7 @@ def handle(agent, ev, db, policy, now=None, notifier=notify):
                      (now, sid, ev.get("agent_id"), kind, tool, ev.get("tool_use_id"), summary, digest)).lastrowid
 
     if kind == "PreToolUse":
+        store.count(db, "calls", agent=agent)
         stop = store.paused(db, sid)
         if stop:
             decision = "deny"
@@ -114,12 +115,15 @@ def handle(agent, ev, db, policy, now=None, notifier=notify):
             found.append(rules.finding("keeps-pushing", f"{n} blocked calls in 10 minutes; agent paused", policy))
             store.pause(db, sid, f"{n} blocked calls in 10 minutes")
     if decision:
+        if decision == "deny":
+            store.count(db, "blocked", agent=agent)
         db.execute("UPDATE events SET decision=? WHERE id=?", (decision, eid))
     for f in found:
         recent = db.execute("SELECT 1 FROM findings WHERE session=? AND rule=? AND ts>?", (sid, f.rule, now - 60)).fetchone()
         shown = f.action if not (observe and f.action in ("ask", "deny")) else "would-" + f.action
         db.execute("INSERT INTO findings(ts,session,event,rule,action,severity,detail) VALUES(?,?,?,?,?,?,?)",
                    (now, sid, eid, f.rule, shown, f.severity, f.detail))
+        store.count(db, "findings", rule=f.rule, severity=f.severity, action=shown)
         if f.action != "log" and f.severity in ("high", "critical") and not recent:
             notifier(f, sess)
     return decision, reason
