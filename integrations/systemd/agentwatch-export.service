@@ -1,0 +1,13 @@
+# Copy to ~/.config/systemd/user/, then: systemctl --user enable --now agentwatch-export
+[Unit]
+Description=Send agentwatch findings to monitoring systems
+
+[Service]
+ExecStart=/opt/agentwatch/bin/agentwatch export
+# Holds tokens such as SPLUNK_HEC_TOKEN=... Keep it readable only by you.
+EnvironmentFile=-%h/.config/agentwatch/export.env
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

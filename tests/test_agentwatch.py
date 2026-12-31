@@ -1,13 +1,17 @@
+import http.server
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from agentwatch import hook, install, rules, store  # noqa: E402
+from agentwatch import export, hook, install, rules, server, store  # noqa: E402
 
 H = rules.HOME
 WS = f"{H}/projects/demo"
@@ -197,6 +201,132 @@ class Process(unittest.TestCase):
     def test_resume_needs_a_terminal(self):
         r = subprocess.run([f"{ROOT}/bin/agentwatch", "resume", "all"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
         self.assertIn("by a person", r.stderr)
+
+
+class Export(unittest.TestCase):
+    def setUp(self):
+        self.db = store.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.t = 1000.0
+        old, store.load_policy = store.load_policy, lambda path=None: {}
+        self.addCleanup(setattr, store, "load_policy", old)
+
+    def hit(self, cmd):
+        self.t += 1
+        hook.handle("claude", {"session_id": "s", "hook_event_name": "PreToolUse", "cwd": WS, "tool_name": "Bash", "tool_input": {"command": cmd}},
+                    self.db, {}, self.t, lambda *a: None)
+
+    def cfg(self, **kw):
+        return export.destinations({"export": {"host": "h", "x": kw}})["x"]
+
+    def test_details_are_opt_in(self):
+        got = []
+        export.SENDERS["fake"] = lambda cfg, recs, mets, now: got.extend(recs)
+        self.addCleanup(export.SENDERS.pop, "fake")
+        self.hit("sudo cat /secret/place")
+        export.push(self.db, "x", self.cfg(type="fake", backfill=True), self.t)
+        self.assertNotIn("secret/place", json.dumps(got))
+        self.assertNotIn(WS, json.dumps(got))
+        export.push(self.db, "y", self.cfg(type="fake", backfill=True, details=True), self.t)
+        self.assertIn("secret/place", json.dumps(got))
+
+    def test_resumes_after_failure_without_loss_or_repeats(self):
+        got, down = [], [True]
+
+        def fake(cfg, recs, mets, now):
+            if down[0]:
+                raise OSError("down")
+            got.extend(r["id"] for r in recs)
+        export.SENDERS["fake"] = fake
+        self.addCleanup(export.SENDERS.pop, "fake")
+        c = self.cfg(type="fake")
+        with self.assertRaises(OSError):
+            export.push(self.db, "x", c, self.t)
+        self.hit("sudo a")
+        with self.assertRaises(OSError):
+            export.push(self.db, "x", c, self.t)
+        self.assertIn("down", self.db.execute("SELECT error FROM exports").fetchone()[0])
+        down[0] = False
+        export.push(self.db, "x", c, self.t)
+        export.push(self.db, "x", c, self.t)
+        self.assertEqual(len(got), 1)
+
+    def test_every_series_starts_at_zero(self):
+        text = export.prometheus_text(export.metrics(self.db, self.t))
+        self.assertIn('agentwatch_findings_total{rule="delete-critical",severity="critical",action="deny"} 0', text)
+        self.hit("rm -rf /")
+        text = export.prometheus_text(export.metrics(self.db, self.t))
+        self.assertIn('agentwatch_findings_total{rule="delete-critical",severity="critical",action="deny"} 1', text)
+        self.assertIn('agentwatch_blocked_calls_total{agent="claude"} 1', text)
+
+    def test_totals_survive_cleanup(self):
+        self.hit("sudo a")
+        hook.handle("claude", {"session_id": "n", "hook_event_name": "SessionStart"}, self.db, {}, self.t + 100 * 86400, lambda *a: None)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM findings").fetchone()[0], 0)
+        self.assertIn('agentwatch_tool_calls_total{agent="claude"} 1', export.prometheus_text(export.metrics(self.db, self.t)))
+
+    def test_cef_escaping(self):
+        r = export.sample("h") | {"detail": "a=b|c\\d\nCEF:0|fake", "workspace": "/w"}
+        line = export.cef(r)
+        self.assertNotIn("\n", line)
+        self.assertIn("msg=a\\=b|c\\\\d CEF:0", line)
+
+    def test_token_not_sent_on_after_redirect(self):
+        hits = []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                hits.append(self.path)
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(302)
+                self.send_header("Location", "/elsewhere")
+                self.end_headers()
+            do_GET = do_POST
+
+            def log_message(self, *a):
+                pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        with self.assertRaises(OSError):
+            export.post({}, f"http://127.0.0.1:{srv.server_port}/", {})
+        self.assertEqual(hits, ["/"])
+
+
+class Gui(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        for k, v in (("DB", f"{d.name}/e.db"), ("POLICY", f"{d.name}/none")):
+            self.addCleanup(setattr, store, k, getattr(store, k))
+            setattr(store, k, v)
+        self.srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+
+    def ask(self, path, body=None, **headers):
+        req = urllib.request.Request(f"http://127.0.0.1:{self.srv.server_port}{path}", json.dumps(body).encode() if body is not None else None, headers)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, b""
+
+    def test_requests(self):
+        ok = {"X-Agentwatch": "1"}
+        self.assertEqual(self.ask("/")[0], 200)
+        self.assertEqual(self.ask("/api/state", Host="evil.test")[0], 403)
+        self.assertEqual(self.ask("/api/pause", {"session": "*"})[0], 403)
+        self.assertEqual(self.ask("/api/resume", {"session": "*"}, **ok)[0], 403)
+        self.assertEqual(self.ask("/api/pause", {"session": 1}, **ok)[0], 400)
+        hits = json.loads(self.ask("/api/try", {"command": "echo $(rm -rf ~)"}, **ok)[1])["findings"]
+        self.assertEqual(hits[0]["action"], "deny")
+        self.assertFalse(json.loads(self.ask("/api/state")[1])["all_paused"])
+        self.assertEqual(self.ask("/api/pause", {"session": "*"}, **ok)[0], 200)
+        self.assertTrue(json.loads(self.ask("/api/state")[1])["all_paused"])
 
 
 if __name__ == "__main__":

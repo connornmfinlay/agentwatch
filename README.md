@@ -2,11 +2,21 @@
 
 Watches Claude Code and Codex on this machine. Every tool call is logged and checked before it runs.
 Dangerous calls are blocked, risky ones need your approval, and odd patterns raise a desktop alert.
-Python standard library only.
+Linux and Python 3.12 or newer. No other dependencies.
+
+![The agentwatch app](docs/images/overview.png)
+
+**[Try the live demo](https://connornmfinlay.github.io/projects/#agentwatch)**, with made-up sessions.
+
+## How it works
+
+![How agentwatch works](docs/how-it-works.svg)
+
+## Use it
 
     bin/agentwatch install      # add the hooks (then run /hooks in Codex and trust them)
     bin/agentwatch doctor       # check the hooks work and no session goes unseen
-    bin/agentwatch dashboard    # http://127.0.0.1:8737
+    bin/agentwatch gui          # open the app (--add-to-menu puts it in your app menu)
     bin/agentwatch status       # sessions
     bin/agentwatch findings     # suspicious behaviour
     bin/agentwatch tail         # live tool calls
@@ -15,7 +25,17 @@ Python standard library only.
     bin/agentwatch scan         # run the rules over past sessions
     bin/agentwatch try 'rm -rf ~/x'   # what would the rules say? Nothing is run
     bin/agentwatch rules        # every rule and its action
+    bin/agentwatch export       # send findings to your monitoring systems
+    bin/agentwatch check        # check plugin for Nagios, Icinga, Checkmk
     bin/agentwatch uninstall
+
+![Findings](docs/images/findings.png)
+
+## Monitoring systems
+
+Prometheus, Grafana, OpenTelemetry, Loki, Elasticsearch, Splunk, Datadog, Wazuh, Zabbix, Nagios, Icinga, Checkmk,
+InfluxDB, StatsD, Slack, PagerDuty, and any SIEM that reads syslog, CEF or JSON. Setup, and which were tested against
+the real thing: [docs/integrations.md](docs/integrations.md).
 
 ## Actions
 
@@ -41,4 +61,8 @@ Set `mode = "observe"` to record without blocking. A pause always blocks.
 The log is `~/.local/state/agentwatch/events.db`, readable only by you. Common secret formats are removed
 before storing, but treat it as private.
 
+## Development
+
 Tests: `python3 -m unittest discover -s tests`
+
+After changing the app, run `tools/build_docs.py` to update the demo and diagram.

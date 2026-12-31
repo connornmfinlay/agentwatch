@@ -1,0 +1,23 @@
+<!-- On the Wazuh manager: copy to /var/ossec/etc/rules/ and restart it. Wazuh's JSON decoder reads the fields. -->
+<group name="agentwatch,ai_agent,">
+  <rule id="100900" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="agentwatch.rule">\.+</field>
+    <description>agentwatch: $(agentwatch.agent): $(agentwatch.title)</description>
+  </rule>
+  <rule id="100901" level="6">
+    <if_sid>100900</if_sid>
+    <field name="agentwatch.severity">^medium$</field>
+    <description>agentwatch: $(agentwatch.agent): $(agentwatch.title)</description>
+  </rule>
+  <rule id="100902" level="10">
+    <if_sid>100900</if_sid>
+    <field name="agentwatch.severity">^high$</field>
+    <description>agentwatch: $(agentwatch.agent): $(agentwatch.title)</description>
+  </rule>
+  <rule id="100903" level="13">
+    <if_sid>100900</if_sid>
+    <field name="agentwatch.severity">^critical$</field>
+    <description>agentwatch: $(agentwatch.agent): $(agentwatch.title)</description>
+  </rule>
+</group>

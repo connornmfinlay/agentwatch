@@ -1,0 +1,5 @@
+#!/bin/sh
+# Checkmk local check. Copy to /usr/lib/check_mk_agent/local/ and make it executable.
+WATCH_USER="${WATCH_USER:-alice}"                          # the user whose agents are watched
+AGENTWATCH="${AGENTWATCH:-/opt/agentwatch/bin/agentwatch}"
+exec runuser -u "$WATCH_USER" -- "$AGENTWATCH" check --format checkmk

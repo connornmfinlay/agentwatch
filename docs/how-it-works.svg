@@ -1,0 +1,34 @@
+<svg id="flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-label="How agentwatch works: an agent asks to run something, agentwatch reads it, matches rules and watches behaviour, then allows, asks, blocks or pauses. Everything is logged, and an exporter sends findings to monitoring systems.">
+<style>
+#flow{--c:#fff;--b:#f4f5f7;--i:#191919;--d:#5f6368;--l:#c3c8cf;--a:#257de0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media(prefers-color-scheme:dark){#flow{--c:#1b1d20;--b:#121315;--i:#efefef;--d:#a3a7ad;--l:#474b52;--a:#338ced}}
+#flow .bg{fill:var(--b)}#flow .box{fill:var(--c);stroke:var(--l);stroke-width:1.5}#flow .group{fill:none;stroke:var(--l);stroke-width:1.5}
+#flow text{fill:var(--i);font-size:15px}#flow .t{font-weight:600}#flow .s{fill:var(--d);font-size:13px}
+#flow .e{fill:none;stroke:var(--l);stroke-width:2;marker-end:url(#ah)}#flow #ah path{fill:var(--l)}#flow #ao path{fill:var(--a)}
+#flow .on .box{stroke:var(--a);stroke-width:3}#flow .e.on{stroke:var(--a);stroke-width:3;marker-end:url(#ao)}
+</style>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z"/></marker>
+<marker id="ao" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="bg" width="960" height="560" rx="10"/>
+<text class="t" x="24" y="38">Agent</text><text class="t" x="224" y="38">agentwatch checks it before it runs</text><text class="t" x="716" y="38">Decision</text>
+<g data-n="claude"><rect class="box" x="24" y="92" width="136" height="60" rx="8"/><text class="t" x="92" y="127" text-anchor="middle">Claude Code</text></g>
+<g data-n="codex"><rect class="box" x="24" y="192" width="136" height="60" rx="8"/><text class="t" x="92" y="227" text-anchor="middle">Codex</text></g>
+<path class="e" data-n="claude-in" d="M160 122H192V172H238"/><path class="e" data-n="codex-in" d="M160 222H192V172H238"/>
+<rect class="group" x="224" y="56" width="416" height="232" rx="10"/>
+<g data-n="read"><rect class="box" x="240" y="112" width="112" height="120" rx="8"/><text class="t" x="296" y="140" text-anchor="middle">Read</text><text class="s" x="296" y="166" text-anchor="middle">Unpacks the</text><text class="s" x="296" y="184" text-anchor="middle">command, even</text><text class="s" x="296" y="202" text-anchor="middle">nested ones</text></g>
+<path class="e" data-n="read-rules" d="M352 172H374"/>
+<g data-n="rules"><rect class="box" x="376" y="112" width="112" height="120" rx="8"/><text class="t" x="432" y="140" text-anchor="middle">Match</text><text class="s" x="432" y="166" text-anchor="middle">Deletes, secrets,</text><text class="s" x="432" y="184" text-anchor="middle">root, uploads,</text><text class="s" x="432" y="202" text-anchor="middle">your own rules</text></g>
+<path class="e" data-n="rules-watch" d="M488 172H510"/>
+<g data-n="watch"><rect class="box" x="512" y="112" width="112" height="120" rx="8"/><text class="t" x="568" y="140" text-anchor="middle">Compare</text><text class="s" x="568" y="166" text-anchor="middle">Loops, bursts,</text><text class="s" x="568" y="184" text-anchor="middle">retries after</text><text class="s" x="568" y="202" text-anchor="middle">being blocked</text></g>
+<path class="e" data-n="to-allow" d="M624 172H676V82H714"/><path class="e" data-n="to-ask" d="M624 172H676V142H714"/><path class="e" data-n="to-block" d="M624 172H676V202H714"/><path class="e" data-n="to-pause" d="M624 172H676V262H714"/>
+<g data-n="allow"><rect class="box" x="716" y="58" width="220" height="48" rx="8"/><text x="732" y="87"><tspan class="t">Allow</tspan><tspan class="s" dx="8">runs as normal</tspan></text></g>
+<g data-n="ask"><rect class="box" x="716" y="118" width="220" height="48" rx="8"/><text x="732" y="147"><tspan class="t">Ask</tspan><tspan class="s" dx="8">waits for your approval</tspan></text></g>
+<g data-n="block"><rect class="box" x="716" y="178" width="220" height="48" rx="8"/><text x="732" y="207"><tspan class="t">Block</tspan><tspan class="s" dx="8">never runs</tspan></text></g>
+<g data-n="pause"><rect class="box" x="716" y="238" width="220" height="48" rx="8"/><text x="732" y="267"><tspan class="t">Pause</tspan><tspan class="s" dx="8">blocks every later call</tspan></text></g>
+<path class="e" data-n="to-log" d="M432 288V334"/>
+<g data-n="log"><rect class="box" x="224" y="336" width="416" height="62" rx="8"/><text class="t" x="432" y="362" text-anchor="middle">Private log on this machine</text><text class="s" x="432" y="382" text-anchor="middle">Common secret formats are removed before anything is saved</text></g>
+<path class="e" data-n="log-alert" d="M280 398V424H122V454"/><path class="e" data-n="log-gui" d="M388 398V454"/><path class="e" data-n="log-export" d="M560 398V424H700V454"/>
+<g data-n="alert"><rect class="box" x="24" y="456" width="196" height="76" rx="8"/><text class="t" x="122" y="488" text-anchor="middle">Desktop alert</text><text class="s" x="122" y="510" text-anchor="middle">High and critical only</text></g>
+<g data-n="gui"><rect class="box" x="290" y="456" width="196" height="76" rx="8"/><text class="t" x="388" y="488" text-anchor="middle">This app</text><text class="s" x="388" y="510" text-anchor="middle">See and pause agents</text></g>
+<g data-n="export"><rect class="box" x="556" y="456" width="380" height="76" rx="8"/><text class="t" x="746" y="488" text-anchor="middle">Exporter, a separate process</text><text class="s" x="746" y="510" text-anchor="middle">Prometheus, OpenTelemetry, Splunk, Wazuh and more</text></g>
+</svg>

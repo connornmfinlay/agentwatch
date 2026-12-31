@@ -37,6 +37,9 @@ pause_after = 3         # blocked calls in 10 minutes before the agent is paused
 # action = "deny"
 # severity = "high"
 # why = "Agents must not touch production"
+
+# [export.prometheus]   # send findings to monitoring systems: see docs/integrations.md
+# port = 9837
 '''
 
 

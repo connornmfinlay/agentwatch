@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY, ts REAL, session TEX
   action TEXT, severity TEXT, detail TEXT);
 CREATE INDEX IF NOT EXISTS f_ts ON findings(ts);
 CREATE TABLE IF NOT EXISTS paused(session TEXT PRIMARY KEY, ts REAL, why TEXT);
+CREATE TABLE IF NOT EXISTS counters(name TEXT, labels TEXT, value INTEGER, PRIMARY KEY(name, labels));
+CREATE TABLE IF NOT EXISTS exports(name TEXT PRIMARY KEY, last INTEGER, ok REAL, error TEXT);
 """
 
 
@@ -29,10 +31,10 @@ def connect(path=None):
     db = sqlite3.connect(path, timeout=4, isolation_level=None)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA synchronous=NORMAL")
-    if db.execute("PRAGMA user_version").fetchone()[0] != 1:
+    if db.execute("PRAGMA user_version").fetchone()[0] != 2:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
-        db.execute("PRAGMA user_version=1")
+        db.execute("PRAGMA user_version=2")
     return db
 
 
@@ -42,6 +44,12 @@ def load_policy(path=None):
             return tomllib.load(f)
     except FileNotFoundError:
         return {}
+
+
+def count(db, name, **labels):
+    """Add one to a total that survives old events being deleted."""
+    import json
+    db.execute("INSERT INTO counters VALUES(?,?,1) ON CONFLICT(name,labels) DO UPDATE SET value=value+1", (name, json.dumps(labels)))
 
 
 def pause(db, session, why):
