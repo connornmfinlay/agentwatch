@@ -1,0 +1,8 @@
+name: Idea
+description: A rule, integration or feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: "What should agentwatch do, and what would it help with?"}
+    validations: {required: true}

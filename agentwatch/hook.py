@@ -8,7 +8,7 @@ import time
 import traceback
 
 from . import rules, store
-from .rules import ORDER, Finding
+from .rules import ORDER
 
 # Calls that legitimately repeat with identical input
 POLLING = ("Monitor", "TaskStop", "ToolSearch", "wait", "update_plan", "mcp__claude-in-chrome__")
