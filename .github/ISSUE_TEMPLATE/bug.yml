@@ -1,0 +1,16 @@
+name: Bug
+description: Something is broken, missed or wrongly blocked
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: For a wrong decision, include the output of `agentwatch try 'the command'`. Remove anything private first.
+    validations: {required: true}
+  - type: input
+    id: agent
+    attributes: {label: "Agent and version", placeholder: "Claude Code 2.1, Codex 0.160"}
+  - type: textarea
+    id: doctor
+    attributes: {label: "Output of agentwatch doctor", render: text}

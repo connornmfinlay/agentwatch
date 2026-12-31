@@ -1,0 +1,9 @@
+[lint]
+select = ["E", "F", "W", "B", "S"]
+# E501: long lines are fine. E731: short lambdas are fine.
+# S6xx, S3xx and S110: starting programs, opening URLs and ignoring notification failures are what this tool does
+# S108: the rules mention /tmp by name, they do not write there
+ignore = ["E501", "E731", "S603", "S607", "S310", "S110", "S608", "S108"]
+[lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+"tools/*" = ["S"]

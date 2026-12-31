@@ -68,8 +68,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         try:
             sid = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)))["session"]
-            assert isinstance(sid, str)
-        except (ValueError, KeyError, TypeError, AssertionError):
+            if not isinstance(sid, str):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
             return self.send_error(400)
         db = store.connect()
         store.pause(db, sid, "paused by you")
